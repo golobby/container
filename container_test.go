@@ -607,3 +607,25 @@ func TestContainer_Fill_With_Dependency_Missing_In_Chain(t *testing.T) {
 	err = instance.Fill(&myApp)
 	assert.EqualError(t, err, "container: no concrete found for: container_test.Shape")
 }
+
+func TestContainer_SingletonLazy_RetriesAfterError(t *testing.T) {
+	c := container.New()
+	calls := 0
+	want := &Circle{a: 42}
+	err := c.SingletonLazy(func() (*Circle, error) {
+		calls++
+		if calls == 1 {
+			return nil, errors.New("not ready")
+		}
+		return want, nil
+	})
+	assert.NoError(t, err)
+
+	var got *Circle
+	assert.Error(t, c.Resolve(&got))
+	assert.NoError(t, c.Resolve(&got))
+	assert.Same(t, want, got)
+	assert.NoError(t, c.Resolve(&got))
+	assert.Same(t, want, got)
+	assert.Equal(t, 2, calls)
+}

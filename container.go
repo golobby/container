@@ -24,7 +24,7 @@ func (b *binding) make(c Container) (interface{}, error) {
 	}
 
 	retVal, err := c.invoke(b.resolver)
-	if b.isSingleton {
+	if b.isSingleton && err == nil {
 		b.concrete = retVal
 	}
 
